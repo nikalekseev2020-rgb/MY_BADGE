@@ -72,6 +72,7 @@ button:disabled{cursor:default}
  <div class="card">
   <div class="section-label">Предпросмотр · <span id="dims">59 × 88 мм</span></div><div class="pair"><div><span class="caption">Ширина, мм</span><div class="step"><button id="widthMinus" aria-label="Уменьшить (Ширина, мм)">−</button><output id="width">59</output><button id="widthPlus" aria-label="Увеличить (Ширина, мм)">+</button></div></div><div><span class="caption">Высота, мм</span><div class="step"><button id="heightMinus" aria-label="Уменьшить (Высота, мм)">−</button><output id="height">88</output><button id="heightPlus" aria-label="Увеличить (Высота, мм)">+</button></div></div></div><button id="reset">Восстановить размер и шрифты</button>
   <canvas id="badge-preview" width="1416" height="2112" aria-label="Бейдж с двумя QR-кодами"></canvas>
+  <button type="button" id="badge-swap" aria-pressed="false">Поменять QR-коды местами</button>
   <div id="badge-status" role="status"></div>
   <button id="badge-save" disabled>Скачать бейдж в PDF</button>
   <small>Длинный текст автоматически подгоняется по ширине. Один бейдж на листе А4. Печатайте в масштабе 100 %.</small>
@@ -1427,6 +1428,7 @@ function paintBadge(canvas,data){
  }
  ctx.restore()
  function code(value,center,right){
+  if(data.swapped)center=1416-center
   ctx.save()
   const k=Math.min(sx,sy)
   ctx.translate(center,1230);ctx.scale(k/sx,k/sy);ctx.translate(-center,-1230)
@@ -1476,7 +1478,14 @@ function setupBadge(){
  const get=id=>document.getElementById(id),input=k=>get('badge-'+k),canvas=input('preview'),status=input('status'),save=input('save')
  const fields=['name','role','user','secret','bar']
  const defaults={width:59,height:88,nameSize:18.5,roleSize:13}
- const settings={...defaults}
+ const settings={...defaults,swapped:false}
+ function setOrder(swapped){
+  settings.swapped=swapped
+  input('swap').setAttribute('aria-pressed',String(swapped))
+  canvas.setAttribute('aria-label',swapped?'Бейдж. Слева ЕО, справа 1С':'Бейдж. Слева 1С, справа ЕО')
+ }
+ setOrder(false)
+ input('swap').onclick=()=>{setOrder(!settings.swapped);redraw()}
  const ranges={width:[40,100,1],height:[55,130,1],nameSize:[6,30,.5],roleSize:[6,20,.5]}
  function refresh(){
   for(const [key,[min,max]] of Object.entries(ranges)){
@@ -1522,6 +1531,7 @@ function setupBadge(){
   }catch(e){save.disabled=true;status.textContent=e.message}
  }
  function clear(){
+  setOrder(false)
   for(const k of fields)input(k).value='';status.textContent='';reset()
  }
  input('clear').onclick=clear
